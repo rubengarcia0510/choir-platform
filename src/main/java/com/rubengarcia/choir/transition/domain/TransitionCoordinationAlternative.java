@@ -21,6 +21,7 @@ public record TransitionCoordinationAlternative(
         }
 
         Set<TransitionMovementReference> references = new HashSet<>();
+
         for (TransitionCoordinationGroup group : groups) {
             for (TransitionMovementReference movement : group.movements()) {
                 if (!references.add(movement)) {
@@ -28,6 +29,18 @@ public record TransitionCoordinationAlternative(
                             "Un movimiento no puede pertenecer a más de un grupo");
                 }
             }
+        }
+
+        if (pattern == TransitionCoordinationPattern.SIMULTANEOUS
+                && groups.size() != 1) {
+            throw new IllegalArgumentException(
+                    "Una alternativa simultánea debe contener exactamente un grupo");
+        }
+
+        if (pattern == TransitionCoordinationPattern.SEQUENTIAL
+                && groups.stream().anyMatch(group -> group.movements().size() != 1)) {
+            throw new IllegalArgumentException(
+                    "Cada grupo de una alternativa secuencial debe contener un movimiento");
         }
     }
 

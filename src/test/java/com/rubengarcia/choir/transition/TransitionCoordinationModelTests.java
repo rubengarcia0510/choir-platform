@@ -70,7 +70,8 @@ class TransitionCoordinationModelTests {
     void alternativeKeepsItsGroupsAndStartsNotEvaluated() {
         List<TransitionCoordinationGroup> groups = new ArrayList<>(List.of(
                 new TransitionCoordinationGroup(List.of(
-                        new TransitionMovementReference(10, 1),
+                        new TransitionMovementReference(10, 1))),
+                new TransitionCoordinationGroup(List.of(
                         new TransitionMovementReference(11, 1))),
                 new TransitionCoordinationGroup(List.of(
                         new TransitionMovementReference(10, 2)))));
@@ -83,10 +84,10 @@ class TransitionCoordinationModelTests {
 
         groups.clear();
 
-        assertThat(alternative.groups()).hasSize(2);
+        assertThat(alternative.groups()).hasSize(3);
         assertThat(alternative.evaluability())
                 .isEqualTo(TransitionAlternativeEvaluability.NOT_EVALUATED);
-        assertThat(alternative.metrics().groupCount()).isEqualTo(2);
+        assertThat(alternative.metrics().groupCount()).isEqualTo(3);
         assertThat(alternative.metrics().movementCount()).isEqualTo(3);
     }
 
@@ -111,7 +112,32 @@ class TransitionCoordinationModelTests {
     }
 
     @Test
-    void calculatesMetricsFromGroupsWithoutChangingTheirContents() {
+    void rejectsSimultaneousAlternativesWithMoreThanOneGroup() {
+        assertThatIllegalArgumentException()
+                .isThrownBy(() -> new TransitionCoordinationAlternative(
+                        TransitionCoordinationPattern.SIMULTANEOUS,
+                        List.of(
+                                new TransitionCoordinationGroup(List.of(
+                                        new TransitionMovementReference(10, 1))),
+                                new TransitionCoordinationGroup(List.of(
+                                        new TransitionMovementReference(11, 1)))),
+                        TransitionAlternativeEvaluability.NOT_EVALUATED));
+    }
+
+    @Test
+    void rejectsSequentialGroupsWithMoreThanOneMovement() {
+        assertThatIllegalArgumentException()
+                .isThrownBy(() -> new TransitionCoordinationAlternative(
+                        TransitionCoordinationPattern.SEQUENTIAL,
+                        List.of(
+                                new TransitionCoordinationGroup(List.of(
+                                        new TransitionMovementReference(10, 1),
+                                        new TransitionMovementReference(11, 1)))),
+                        TransitionAlternativeEvaluability.NOT_EVALUATED));
+    }
+
+    @Test
+    void calculatesMetricsForSimultaneousAlternative() {
         TransitionCoordinationAlternative alternative =
                 new TransitionCoordinationAlternative(
                         TransitionCoordinationPattern.SIMULTANEOUS,
