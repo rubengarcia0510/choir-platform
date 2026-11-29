@@ -2,18 +2,49 @@
 
 All notable changes to this project are documented in this file.
 
+## [0.4.0] - 2026-11-29
+
+### Added
+
+- Reusable stage templates with boundaries, accesses, and elements.
+- Immutable concert stage geometry snapshots.
+- HTTP APIs for stage templates and concert stage geometry.
+- SIMULTANEOUS and SEQUENTIAL coordination alternatives for director-defined movements.
+- Deterministic structural ranking of transition alternatives.
+- Conservative geometry assessment using NOT_EVALUABLE when available information is insufficient.
+
+### Database
+
+- Add migration V42 for reusable stage templates and immutable concert stage snapshots.
+- Enforce choir ownership through composite foreign keys.
+- Preserve source templates referenced by historical snapshots.
+
+### Tests and validation
+
+- Add domain, application, persistence, authorization, controller, and HTTP integration tests for stage templates and snapshots.
+- Add tests for transition coordination generation, geometry evaluability, structural ranking, and the generation use case.
+- Validate the complete H2 test suite.
+- CI validates the production profile and Flyway migrations against PostgreSQL 16.
+
+### Known limitations
+
+- Transition alternatives organize movements already defined by the director; they do not calculate or modify movement routes.
+- Structural ranking does not represent physical safety, speed, or artistic quality.
+- Geometry assessment remains NOT_EVALUABLE when actual movement routes and sufficient geometric information are unavailable.
+- Selecting, applying, and persisting a transition alternative is outside this release scope.
+
 ## [0.3.0] - 2026-11-25
 
 ### Added
 
-- **Formation position locks:** preserve the coordinates of locked singers while they remain in a proposed formation.
-- **Proximity constraints:** define maximum distances between singers and validate proposed positions against those limits.
-- **Mobility constraints:** define allowed rectangular regions for singers, using the formation's normalized coordinate system.
-- **Visibility constraints:** register singers whose visibility should be protected, and provide application-level geometric evaluation using position, depth, and height snapshots.
-- **Constraint management APIs:** expose REST operations to manage proximity, mobility, and visibility constraints.
-- **Singer height snapshots:** persist height values used by formation planning and visibility evaluation.
-- **Composite movement validation:** validate proposed draft-position replacements against position locks, proximity constraints, and mobility constraints.
-- **Structured validation errors:** return HTTP 409 responses with machine-readable violation details when a proposed replacement violates constraints.
+- Formation position locks.
+- Proximity constraints.
+- Mobility constraints.
+- Visibility constraints and application-level geometric evaluation.
+- Constraint management APIs.
+- Singer height snapshots.
+- Composite movement validation.
+- Structured validation errors with HTTP 409 responses.
 
 ### Database
 
