@@ -148,7 +148,7 @@ Unidad y normalización: pendientes de definición.
 
 Toda evaluación de un criterio debe distinguir el estado de evaluabilidad del valor numérico.
 
-Estados propuestos para revisión funcional (pendientes de aprobación):
+Estados definidos por el contrato técnico:
 
 | Estado | Significado |
 | --- | --- |
@@ -165,7 +165,7 @@ Reglas:
 6. El peso configurado por el director no cambia la evaluabilidad de la métrica.
 7. La evaluabilidad debe poder explicarse sin afirmar seguridad física ni calidad escénica objetiva.
 
-### Información lógica mínima por criterio
+### Información lógica mínima por criterio (contrato conceptual, no DTO ni API)
 
 El contrato semántico de cada criterio debe permitir identificar:
 
@@ -256,14 +256,14 @@ Si una métrica sigue sin definición funcional al comenzar CHOIR-166, debe perm
 
 ## 9. Criterios de aceptación de CHOIR-165
 
-- [ ] Se identificaron las fuentes existentes para los cuatro criterios.
-- [ ] Se documentaron las limitaciones de los datos FROM-TO.
-- [ ] Se distinguió el desplazamiento de snapshots de un recorrido real.
-- [ ] Se documentaron como no evaluables los criterios sin evidencia o definición suficiente.
-- [ ] Se definió el contrato semántico de evaluabilidad y tratamiento de valores ausentes.
-- [ ] Se documentó por qué todavía no puede definirse una normalización comparable.
-- [ ] Se estableció que el ranking estructural de CHOIR-25 permanece intacto.
-- [ ] Se identificaron las decisiones funcionales pendientes.
-- [ ] Se documentó el alcance para CHOIR-166 y CHOIR-167.
+- [x] Se identificaron las fuentes existentes para los cuatro criterios.
+- [x] Se documentaron las limitaciones de los datos FROM-TO.
+- [x] Se distinguió el desplazamiento de snapshots de un recorrido real.
+- [x] Se documentaron como no evaluables los criterios sin evidencia o definición suficiente.
+- [x] Se definió el contrato semántico de evaluabilidad y tratamiento de valores ausentes.
+- [x] Se documentó por qué todavía no puede definirse una normalización comparable.
+- [x] Se estableció que el ranking estructural de CHOIR-25 permanece intacto.
+- [x] Se identificaron las decisiones funcionales pendientes.
+- [x] Se documentó el alcance para CHOIR-166 y CHOIR-167.
 
 La documentación no implica que las decisiones funcionales pendientes estén aprobadas ni que las métricas ya estén implementadas.
