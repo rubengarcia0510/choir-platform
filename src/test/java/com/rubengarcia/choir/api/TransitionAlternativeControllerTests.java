@@ -109,18 +109,85 @@ class TransitionAlternativeControllerTests {
                 .value(results -> {
                     assertThat(results).hasSize(2);
                     for (Map<String, Object> result : results) {
-                        assertThat(result).containsKey("candidate");
-                        assertThat(result).containsKey("rankingExplanation");
-                        Map<?, ?> explanation =
-                                (Map<?, ?>) result.get("rankingExplanation");
-                        assertThat(explanation.get("mode"))
-                                .isEqualTo("STRUCTURAL_FALLBACK");
+                        assertThat(result).containsKeys("candidate", "rankingExplanation");
+
+                        Map<String, Object> candidate = (Map<String, Object>) result.get("candidate");
+                        assertThat(candidate).containsKeys(
+                                "alternative", "geometryAssessment", "artisticAssessment");
+
+                        Map<String, Object> alternative = (Map<String, Object>) candidate.get("alternative");
+                        assertThat(alternative).containsKeys("pattern", "groups", "evaluability");
+                        assertThat(alternative.get("pattern")).isIn("SIMULTANEOUS", "SEQUENTIAL");
+                        assertThat(alternative.get("groups")).isInstanceOf(java.util.List.class);
+
+                        Map<String, Object> geometry = (Map<String, Object>) candidate.get("geometryAssessment");
+                        assertThat(geometry).containsKeys(
+                                "pattern", "metrics", "preliminaryCrossings",
+                                "geometryIssues", "evaluability");
+                        assertThat(geometry.get("metrics")).isInstanceOf(Map.class);
+                        assertThat(geometry.get("preliminaryCrossings"))
+                                .isInstanceOf(java.util.List.class);
+                        assertThat(geometry.get("geometryIssues"))
+                                .isInstanceOf(java.util.List.class);
+
+                        Map<String, Object> artistic = (Map<String, Object>) candidate.get("artisticAssessment");
+                        assertThat(artistic).containsKeys("alternative", "criteria");
+                        java.util.List<?> artisticCriteria =
+                                (java.util.List<?>) artistic.get("criteria");
+                        assertThat(artisticCriteria).hasSize(4);
+                        java.util.List<String> artisticNames = new ArrayList<>();
+                        for (Object item : artisticCriteria) {
+                            Map<?, ?> criterion = (Map<?, ?>) item;
+                            String name = (String) criterion.get("criterion");
+                            artisticNames.add(name);
+                            assertThat(criterion.get("evaluability")).isEqualTo("NOT_EVALUABLE");
+                            assertThat(criterion.get("reason")).isEqualTo(reasonFor(name));
+                            assertThat(criterion.get("value")).isNull();
+                            assertThat(criterion.get("unit")).isNull();
+                        }
+                        assertThat(artisticNames).containsExactlyInAnyOrder(
+                                "DISTANCE", "CROSSINGS", "COMPACTNESS", "SECTION_CONTINUITY");
+
+                        Map<?, ?> explanation = (Map<?, ?>) result.get("rankingExplanation");
+                        assertThat(explanation.get("mode")).isEqualTo("STRUCTURAL_FALLBACK");
                         assertThat(explanation.get("fallbackReason"))
                                 .isEqualTo("NO_COMPARABLE_EVALUABLE_METRICS");
-                        assertThat((java.util.List<?>) explanation.get("criteria"))
-                                .hasSize(4);
+                        assertThat((String) explanation.get("summary")).isNotBlank();
+
+                        Map<String, Object> preferences = (Map<String, Object>) explanation.get("preferences");
+                        assertThat(preferences).containsEntry("distance", 25)
+                                .containsEntry("crossings", 25)
+                                .containsEntry("compactness", 25)
+                                .containsEntry("sectionContinuity", 25);
+
+                        java.util.List<?> explanations =
+                                (java.util.List<?>) explanation.get("criteria");
+                        assertThat(explanations).hasSize(4);
+                        java.util.List<String> explanationNames = new ArrayList<>();
+                        for (Object item : explanations) {
+                            Map<?, ?> criterion = (Map<?, ?>) item;
+                            String name = (String) criterion.get("criterion");
+                            explanationNames.add(name);
+                            assertThat(criterion.get("configuredWeight")).isEqualTo(25);
+                            assertThat(criterion.get("evaluability")).isEqualTo("NOT_EVALUABLE");
+                            assertThat(criterion.get("reason")).isEqualTo(reasonFor(name));
+                            assertThat(criterion.get("applied")).isEqualTo(false);
+                            assertThat((String) criterion.get("explanation")).isNotBlank();
+                        }
+                        assertThat(explanationNames).containsExactlyInAnyOrder(
+                                "DISTANCE", "CROSSINGS", "COMPACTNESS", "SECTION_CONTINUITY");
                     }
                 });
+    }
+
+    private String reasonFor(String criterion) {
+        return switch (criterion) {
+            case "DISTANCE" -> "COMMON_TO_ALL_ALTERNATIVES";
+            case "CROSSINGS" -> "REAL_TRAJECTORIES_NOT_DEFINED";
+            case "COMPACTNESS" -> "FUNCTIONAL_DEFINITION_MISSING";
+            case "SECTION_CONTINUITY" -> "SECTION_CONTINUITY_RULE_MISSING";
+            default -> throw new AssertionError("Criterio artístico inesperado: " + criterion);
+        };
     }
 
     @Test

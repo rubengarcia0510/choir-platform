@@ -17,7 +17,7 @@ El contrato debe distinguir entre:
 
 La ausencia de evidencia no equivale a un valor cero ni a una evaluación favorable.
 
-Este documento define el contrato semántico y sus limitaciones. No establece todavía un nuevo endpoint HTTP ni un esquema JSON público.
+Este documento define el contrato semántico y sus limitaciones. El contrato HTTP implementado para consultar alternativas y sus explicaciones se describe en la sección 10.
 
 ## 2. Contexto funcional
 
@@ -267,3 +267,139 @@ Si una métrica sigue sin definición funcional al comenzar CHOIR-166, debe perm
 - [x] Se documentó el alcance para CHOIR-166 y CHOIR-167.
 
 La documentación no implica que las decisiones funcionales pendientes estén aprobadas ni que las métricas ya estén implementadas.
+
+## 10. Contrato HTTP de consulta de alternativas
+
+### Endpoint
+
+`GET /api/choirs/{choirId}/transitions/{transitionId}/versions/{transitionVersionId}/alternatives?concertId={concertId}`
+
+Requiere una sesión autenticada y autorización sobre el coro, la versión de transición y el concierto asociado a la obra.
+
+Parámetros:
+
+| Parámetro | Ubicación | Descripción |
+| --- | --- | --- |
+| `choirId` | Path | Identificador del coro. |
+| `transitionId` | Path | Identificador de la transición. |
+| `transitionVersionId` | Path | Identificador de la versión de transición. |
+| `concertId` | Query | Identificador del concierto para el que se consultan las alternativas y preferencias. |
+
+### Estructura de respuesta
+
+La respuesta contiene las alternativas generadas por CHOIR-25, cada una acompañada por su evaluación geométrica, artística y explicación del ranking.
+
+El resultado de cada alternativa utiliza `TransitionAlternativeRankingResult`:
+
+- `candidate`
+- `rankingExplanation`
+
+`candidate` contiene:
+
+- `alternative`
+- `geometryAssessment`
+- `artisticAssessment`
+
+`alternative` conserva la estructura de coordinación:
+
+- `pattern`: `SIMULTANEOUS` o `SEQUENTIAL`.
+- `groups`: grupos de coordinación.
+- `evaluability`: estado de evaluabilidad de la alternativa.
+
+Cada grupo contiene `movements`. Cada movimiento conserva `singerId` y `sequenceNumber`.
+
+### Evaluación geométrica
+
+`geometryAssessment` contiene:
+
+- `pattern`
+- `metrics`
+- `preliminaryCrossings`
+- `geometryIssues`
+- `evaluability`
+
+`metrics` expone:
+
+- `groupCount`
+- `movementCount`
+
+Los hallazgos de trayectorias identifican `firstSingerId`, `secondSingerId` y `temporalConflictStatus`, cuyos estados son `CONFIRMED`, `NOT_CONCURRENT` y `NOT_EVALUABLE`.
+
+Las incidencias geométricas identifican `code`, `stage` y `singerId`. Los códigos definidos son:
+
+- `INVALID_SINGER_ID`
+- `DUPLICATE_SINGER_POSITION`
+- `INVALID_COORDINATE`
+- `MISSING_COUNTERPART`
+
+Los cruces preliminares y las incidencias geométricas son información diagnóstica. No representan recorridos físicos reales ni una evaluación de seguridad.
+
+### Evaluación artística
+
+`artisticAssessment` contiene:
+
+- `alternative`
+- `criteria`
+
+Cada elemento de `criteria` utiliza `TransitionArtisticMetricAssessment` y contiene:
+
+- `criterion`
+- `evaluability`
+- `value`
+- `unit`
+- `reason`
+
+Los criterios definidos son:
+
+- `DISTANCE`
+- `CROSSINGS`
+- `COMPACTNESS`
+- `SECTION_CONTINUITY`
+
+Los estados de evaluabilidad son `NOT_EVALUATED`, `EVALUABLE` y `NOT_EVALUABLE`.
+
+Los motivos de no evaluabilidad definidos son:
+
+- `COMMON_TO_ALL_ALTERNATIVES`
+- `REAL_TRAJECTORIES_NOT_DEFINED`
+- `FUNCTIONAL_DEFINITION_MISSING`
+- `SECTION_CONTINUITY_RULE_MISSING`
+
+`value`, `unit` y `reason` son propiedades opcionales en el modelo. Su representación JSON concreta debe mantenerse alineada con la configuración efectiva de serialización; no se debe asumir que un valor opcional ausente se representa necesariamente como `null` o que se omite.
+
+### Explicación del ranking
+
+`rankingExplanation` contiene:
+
+- `mode`
+- `fallbackReason`
+- `preferences`
+- `criteria`
+- `summary`
+
+En el modo `STRUCTURAL_FALLBACK`, la explicación indica que las métricas disponibles no permiten una comparación artística ponderada y que se conserva el ranking estructural de CHOIR-25.
+
+Cada explicación de criterio contiene:
+
+- `criterion`
+- `configuredWeight`
+- `evaluability`
+- `reason`
+- `applied`
+- `explanation`
+
+Los pesos proceden de las preferencias persistidas para el concierto. Los criterios no evaluables no aportan contribuciones al ranking y sus pesos no se redistribuyen automáticamente.
+
+El motivo de fallback `NO_COMPARABLE_EVALUABLE_METRICS` identifica la ausencia de métricas comparables para aplicar las preferencias.
+
+### Reglas para consumidores HTTP
+
+1. El consumidor debe conservar las alternativas y sus movimientos recibidos; no debe reconstruir agrupaciones.
+2. Debe distinguir el ranking estructural de una evaluación artística ponderada.
+3. No debe interpretar `NOT_EVALUABLE` como un valor cero.
+4. Debe mostrar los motivos de no evaluabilidad cuando estén disponibles.
+5. No debe presentar los cruces preliminares como cruces físicos confirmados.
+6. Debe mostrar los pesos configurados sin insinuar que fueron aplicados cuando `applied` es falso.
+7. Debe tolerar propiedades opcionales ausentes o nulas según la serialización efectiva del servidor.
+
+Esta sección documenta los nombres y estructuras del modelo implementado. La representación JSON exacta de las propiedades opcionales y los estados HTTP debe quedar respaldada por pruebas de integración del endpoint.
