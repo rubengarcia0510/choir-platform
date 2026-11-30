@@ -4,6 +4,7 @@ import com.rubengarcia.choir.transition.application.model.TransitionAlternativeC
 import com.rubengarcia.choir.transition.application.port.out.TransitionMovementStepRepository;
 import com.rubengarcia.choir.transition.application.port.out.TransitionPlanningPositionRepository;
 import com.rubengarcia.choir.transition.domain.TransitionAlternativeGeometryEvaluator;
+import com.rubengarcia.choir.transition.domain.TransitionAlternativeArtisticEvaluator;
 import com.rubengarcia.choir.transition.domain.TransitionCoordinationAlternativeGenerator;
 import com.rubengarcia.choir.transition.domain.TransitionAlternativeStructuralRanker;
 import com.rubengarcia.choir.transition.domain.TransitionPlanningContext;
@@ -26,6 +27,9 @@ public class TransitionAlternativeGenerationServiceImpl
 
     private final TransitionTrajectoryAnalyzer trajectoryAnalyzer =
             new TransitionTrajectoryAnalyzer();
+
+    private final TransitionAlternativeArtisticEvaluator artisticEvaluator =
+            new TransitionAlternativeArtisticEvaluator();
 
     private final TransitionAlternativeGeometryEvaluator geometryEvaluator =
             new TransitionAlternativeGeometryEvaluator();
@@ -91,7 +95,8 @@ public class TransitionAlternativeGenerationServiceImpl
                                                     alternative,
                                                     geometryEvaluator.evaluate(
                                                             alternative,
-                                                            trajectoryAnalysis)))
+                                                            trajectoryAnalysis),
+                                                                                                artisticEvaluator.evaluate(alternative)))
                                     .toList();
 
                     return List.copyOf(candidates);
