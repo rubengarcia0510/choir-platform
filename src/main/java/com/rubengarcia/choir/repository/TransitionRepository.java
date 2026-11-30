@@ -6,4 +6,6 @@ import reactor.core.publisher.Flux;
 
 public interface TransitionRepository extends ReactiveCrudRepository<Transition, Long> {
     Flux<Transition> findByChoirId(Long choirId);
+
+    Flux<Transition> findByChoirIdOrderByIdAsc(Long choirId);
 }
