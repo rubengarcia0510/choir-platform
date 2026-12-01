@@ -19,6 +19,14 @@ import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
 import reactor.core.publisher.Mono;
 import reactor.test.StepVerifier;
+import com.rubengarcia.choir.transition.application.model.TransitionAlternativeCandidate;
+import com.rubengarcia.choir.transition.domain.TransitionAlternativeArtisticAssessment;
+import com.rubengarcia.choir.transition.domain.TransitionArtisticMetricAssessment;
+import com.rubengarcia.choir.transition.domain.TransitionArtisticMetricCriterion;
+import com.rubengarcia.choir.transition.domain.TransitionArtisticMetricEvaluability;
+import com.rubengarcia.choir.transition.domain.TransitionArtisticMetricNonEvaluabilityReason;
+import com.rubengarcia.choir.transition.domain.TransitionCoordinationAlternative;
+import java.util.Optional;
 
 @ExtendWith(MockitoExtension.class)
 class TransitionAlternativeRankingServiceTests {
@@ -203,5 +211,64 @@ class TransitionAlternativeRankingServiceTests {
                 .findPlanningContext(VERSION_ID);
         verify(generationService, never())
                 .generate(TRANSITION_ID, VERSION_ID);
+    }
+
+    @Test
+    void preferencesAreReadPerConcertAndNeverSharedBetweenConcerts() {
+        TransitionAlternativeCandidate candidate = candidateForRanking();
+        long otherConcertId = 21L;
+        ConcertOptimizationPreferences first = new ConcertOptimizationPreferences(10, 20, 30, 40);
+        ConcertOptimizationPreferences second = ConcertOptimizationPreferences.defaults();
+        when(authorizationService.requireOwnedTransitionVersion(EMAIL, CHOIR_ID, VERSION_ID))
+                .thenReturn(Mono.empty());
+        when(positionRepository.findPlanningContext(VERSION_ID)).thenReturn(Mono.just(CONTEXT));
+        when(authorizationService.requireOwnedConcertWork(EMAIL, CHOIR_ID, CONCERT_ID, REPERTOIRE_ITEM_ID))
+                .thenReturn(Mono.empty());
+        when(authorizationService.requireOwnedConcertWork(EMAIL, CHOIR_ID, otherConcertId, REPERTOIRE_ITEM_ID))
+                .thenReturn(Mono.empty());
+        when(preferencesService.get(EMAIL, CHOIR_ID, CONCERT_ID)).thenReturn(Mono.just(first));
+        when(preferencesService.get(EMAIL, CHOIR_ID, otherConcertId)).thenReturn(Mono.just(second));
+        when(generationService.generate(TRANSITION_ID, VERSION_ID))
+                .thenReturn(Mono.just(List.of(candidate)));
+
+        StepVerifier.create(service.generate(EMAIL, CHOIR_ID, CONCERT_ID, TRANSITION_ID, VERSION_ID))
+                .assertNext(results -> assertThat(results.get(0).rankingExplanation().preferences())
+                        .isEqualTo(first))
+                .verifyComplete();
+        StepVerifier.create(service.generate(EMAIL, CHOIR_ID, otherConcertId, TRANSITION_ID, VERSION_ID))
+                .assertNext(results -> assertThat(results.get(0).rankingExplanation().preferences())
+                        .isEqualTo(second))
+                .verifyComplete();
+
+        verify(preferencesService).get(EMAIL, CHOIR_ID, CONCERT_ID);
+        verify(preferencesService).get(EMAIL, CHOIR_ID, otherConcertId);
+    }
+
+    private static TransitionAlternativeCandidate candidateForRanking() {
+        TransitionAlternativeCandidate candidate = org.mockito.Mockito.mock(TransitionAlternativeCandidate.class);
+        TransitionCoordinationAlternative alternative =
+                org.mockito.Mockito.mock(TransitionCoordinationAlternative.class);
+        org.mockito.Mockito.when(candidate.artisticAssessment()).thenReturn(
+                new TransitionAlternativeArtisticAssessment(alternative, List.of(
+                        notEvaluableFor(TransitionArtisticMetricCriterion.DISTANCE,
+                                TransitionArtisticMetricNonEvaluabilityReason.COMMON_TO_ALL_ALTERNATIVES),
+                        notEvaluableFor(TransitionArtisticMetricCriterion.CROSSINGS,
+                                TransitionArtisticMetricNonEvaluabilityReason.REAL_TRAJECTORIES_NOT_DEFINED),
+                        notEvaluableFor(TransitionArtisticMetricCriterion.COMPACTNESS,
+                                TransitionArtisticMetricNonEvaluabilityReason.FUNCTIONAL_DEFINITION_MISSING),
+                        notEvaluableFor(TransitionArtisticMetricCriterion.SECTION_CONTINUITY,
+                                TransitionArtisticMetricNonEvaluabilityReason.SECTION_CONTINUITY_RULE_MISSING))));
+        return candidate;
+    }
+
+    private static TransitionArtisticMetricAssessment notEvaluableFor(
+            TransitionArtisticMetricCriterion criterion,
+            TransitionArtisticMetricNonEvaluabilityReason reason) {
+        return new TransitionArtisticMetricAssessment(
+                criterion,
+                TransitionArtisticMetricEvaluability.NOT_EVALUABLE,
+                Optional.empty(),
+                Optional.empty(),
+                Optional.of(reason));
     }
 }
