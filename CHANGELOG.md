@@ -2,6 +2,21 @@
 
 All notable changes to this project are documented in this file.
 
+## [0.5.0] - 2026-12-02
+
+### Added
+
+- Integrate concert artistic preferences into transition alternative assessment and ranking explanations.
+- Expose artistic evaluability for distance, crossings, compactness, and section continuity.
+- Explain structural ranking fallback when no comparable artistic metrics are available.
+- Add an authenticated API endpoint to list choir transitions.
+
+### Tests and validation
+
+- Add coverage for artistic metric contracts, evaluability, preference integration, ranking explanations, and authorization.
+- Add HTTP tests for transition listing, authentication, authorization, and empty results.
+
+
 ## [0.4.0] - 2026-11-29
 
 ### Added
