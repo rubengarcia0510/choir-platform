@@ -131,6 +131,41 @@ class TransitionAlternativeGenerationServiceImplTests {
     }
 
     @Test
+    void evaluatesAllArtisticCriteriaForEveryGeneratedAlternative() {
+        stubValidData(validPositions(), List.of(step(1L, 1), step(2L, 1)));
+
+        StepVerifier.create(service.generate(TRANSITION_ID, VERSION_ID))
+                .assertNext(candidates -> {
+                    assertThat(candidates).hasSize(2);
+                    assertThat(candidates).allSatisfy(candidate -> {
+                        var assessment = candidate.artisticAssessment();
+                        assertThat(assessment.alternative()).isSameAs(candidate.alternative());
+                        assertThat(assessment.criteria())
+                                .extracting(metric -> metric.criterion())
+                                .containsExactly(
+                                        com.rubengarcia.choir.transition.domain.TransitionArtisticMetricCriterion.DISTANCE,
+                                        com.rubengarcia.choir.transition.domain.TransitionArtisticMetricCriterion.CROSSINGS,
+                                        com.rubengarcia.choir.transition.domain.TransitionArtisticMetricCriterion.COMPACTNESS,
+                                        com.rubengarcia.choir.transition.domain.TransitionArtisticMetricCriterion.SECTION_CONTINUITY);
+                        assertThat(assessment.criteria()).allSatisfy(metric -> {
+                            assertThat(metric.evaluability())
+                                    .isEqualTo(com.rubengarcia.choir.transition.domain.TransitionArtisticMetricEvaluability.NOT_EVALUABLE);
+                            assertThat(metric.value()).isEmpty();
+                            assertThat(metric.unit()).isEmpty();
+                            var expectedReason = switch (metric.criterion()) {
+                                case DISTANCE -> com.rubengarcia.choir.transition.domain.TransitionArtisticMetricNonEvaluabilityReason.COMMON_TO_ALL_ALTERNATIVES;
+                                case CROSSINGS -> com.rubengarcia.choir.transition.domain.TransitionArtisticMetricNonEvaluabilityReason.REAL_TRAJECTORIES_NOT_DEFINED;
+                                case COMPACTNESS -> com.rubengarcia.choir.transition.domain.TransitionArtisticMetricNonEvaluabilityReason.FUNCTIONAL_DEFINITION_MISSING;
+                                case SECTION_CONTINUITY -> com.rubengarcia.choir.transition.domain.TransitionArtisticMetricNonEvaluabilityReason.SECTION_CONTINUITY_RULE_MISSING;
+                            };
+                            assertThat(metric.reason()).contains(expectedReason);
+                        });
+                    });
+                })
+                .verifyComplete();
+    }
+
+    @Test
     void returnsAnEmptyListWhenThereAreNoMovementSteps() {
         stubValidData(List.of(), List.of());
 
